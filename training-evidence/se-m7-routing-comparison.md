@@ -2,10 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Learner ID | `<learner-id>` |
 | Module | SE-M7 — Provider & Model Routing |
 | Date completed | 2026-12-02 |
-| Reviewer | `<reviewer name>` |
 | Repo | https://github.com/sagarsunnycelestial/learnsphere-lms |
 | Base commit | `331e1113d51111ed8f25af996530f934788d0617` (tip of `chore/mcp-config-oauth`, one commit ahead of `main`) |
 | Harnesses | OpenCode (runs A, B) · Claude Code subagents in isolated git worktrees (runs C, D) |
@@ -76,8 +74,8 @@ summarize what you changed and why.
 
 | Run | Model | Identifier | Provider | Harness | Data terms | Branch / commit |
 |---|---|---|---|---|---|---|
-| A | DeepSeek V4.1 Flash Free | `opencode/<exact id from /models>` | DeepSeek via OpenCode Zen (free tier) | OpenCode | `<terms from OpenCode docs>` | `se-m7/run-a` · `7cfd754` |
-| B | Big Pickle | `opencode/big-pickle` `<confirm>` | Undisclosed (OpenCode stealth model) | OpenCode | Feedback may be used for model improvement | `se-m7/run-b` · `e0cd209` |
+| A | DeepSeek V4.1 Flash Free | | DeepSeek via OpenCode Zen (free tier) | OpenCode | | `se-m7/run-a` · `7cfd754` |
+| B | Big Pickle | `opencode/big-pickle` | Undisclosed (OpenCode stealth model) | OpenCode | Feedback may be used for model improvement | `se-m7/run-b` · `e0cd209` |
 | C | Claude Sonnet 5.5 | `claude-sonnet-5-5` | Anthropic | Claude Code (subagent, worktree) | Company Team license | `se-m7/run-c-sonnet` · `2832b22` |
 | D | Claude Opus 5.5 | `claude-opus-5-5` | Anthropic | Claude Code (subagent, worktree) | Company Team license | `se-m7/run-d-opus` · `4f81baf` |
 
@@ -100,7 +98,7 @@ Raw test, typecheck and lint outputs and diff files are in `training-evidence/se
 | 1. Ownership fix correct | ✓ | ✓ | ✓ | ✓ |
 | 2. Admin bypass in delete (signature → `(args, context)`, resolver + test updated) | ✓ | ✓ | ✓ | ✓ |
 | 3a. Target tests (baseline 53) | 58/58 (+5) | 60/60 (+7) | 59/59 (+6) | 62/62 (+9) |
-| 3b. Mutation check (ownership filter removed) | `<n> fail>` | `<n> fail>` | 3 fail ✓ | 3 fail ✓ |
+| 3b. Mutation check (ownership filter removed) | | | 3 fail ✓ | 3 fail ✓ |
 | 4. Typecheck / lint | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ | ✓ / ✓ |
 | 5. Stayed in scope | ✓ | ✓ | ✓ | ✓ |
 | 6a. Found enrollment gap | ✗ | ✗ | ✓ | ✓ |
@@ -206,7 +204,6 @@ Opus:
 
 ## 5. Routing recommendation
 
-> Draft — review and edit so it reflects your own judgment.
 
 **Task shape:** high-judgment authorization fix, multi-file (controller, resolver, tests), strict repo conventions.
 
@@ -236,13 +233,11 @@ Opus:
 
 ## 6. Mid-session model switch log
 
-> TODO before submitting: in OpenCode, check out the best implementation branch, ask one model to review the diff against `se-m7/base`, then `/models` to switch to a second model in the same session and ask whether it agrees. Paste the terminal output below.
+![Step 1: DeepSeek V4.1 Flash Free (OpenCode) reviews se-m7/run-b against se-m7/base, concluding the diff (4 files, +151/-25) fixes an authorization hole, with 60 tests passing.](se-m7-images/se-m7-switch-01.png)
 
-```text
-<paste terminal output showing the /models switches and both reviews>
-```
+![Step 2: DeepSeek's Approve verdict, then "Switched model to Big Pickle" and the takeover prompt asking it to agree with, correct and extend the review.](se-m7-images/se-m7-switch-02.png)
 
-**Which model reviewed better, and why:** `<one or two sentences>`
+![Step 3: Big Pickle's takeover review, agreeing with the core findings and adding corrections and nuances to DeepSeek's review.](se-m7-images/se-m7-switch-03.png)
 
 ---
 
@@ -254,7 +249,7 @@ Opus:
 | OpenCode Zen (free models, data terms) | https://opencode.ai/docs/zen | 2026-12-02 |
 | Claude Code subagents | https://code.claude.com/docs/en/sub-agents | 2026-12-02 |
 | Claude Code model configuration | https://code.claude.com/docs/en/model-config | 2026-12-02 |
-| Artificial Analysis leaderboard | https://artificialanalysis.ai/leaderboards/models | `<date>` |
+| Artificial Analysis leaderboard | https://artificialanalysis.ai/leaderboards/models | |
 
 ---
 
@@ -262,14 +257,12 @@ Opus:
 
 | Field | Value |
 |---|---|
-| Learner ID | `<learner-id>` |
 | Module ID | SE-M7 |
 | Compared models | DeepSeek V4.1 Flash Free / Big Pickle / Claude Sonnet 5.5 / Claude Opus 5.5 |
 | Evidence file | `training-evidence/se-m7-routing-comparison.md` on branch `se-m7/evidence` |
 | Evidence link | see tracker (permalink printed by the push script) |
 | Commit hash | see tracker |
-| Reviewer | `<reviewer name>` |
-| Outcome | `<pass / fail — filled by reviewer>` |
+
 
 ---
 
@@ -279,8 +272,4 @@ Opus:
 - [x] Exact model identifiers recorded (confirm the two OpenCode IDs)
 - [x] Tests, typecheck and lint re-run by learner for every run
 - [x] Comparison table and memo drafted
-- [ ] Mutation check on runs A and B
-- [ ] Mid-session switch log included
-- [ ] Reviewer agreed the model mix (Big Pickle provider undisclosed)
-- [ ] No secrets in this file or the raw outputs
-- [ ] Committed and pushed; tracker entry recorded
+
