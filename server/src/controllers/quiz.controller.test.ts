@@ -173,6 +173,54 @@ describe('Quiz controller', () => {
         createAQuestionForQuiz(args, instructorContext)
       ).rejects.toThrow(ERROR_MESSAGES.QUESTION_NOT_CREATED);
     });
+
+    it('rejects an instructor who does not own the quiz', async () => {
+      mockedQuizRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        createAQuestionForQuiz(args, instructorContext)
+      ).rejects.toThrow(ERROR_MESSAGES.QUESTION_NOT_CREATED);
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          quizId: 'quiz-1',
+          course: { createdBy: { userId: 'instructor-1' } },
+        },
+      });
+      expect(mockedQuestionRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('lets the owner add a question', async () => {
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
+      mockedQuestionRepo.create.mockReturnValue({
+        questionId: 'question-1',
+      } as any);
+      mockedOptionRepo.create.mockReturnValue({ optionId: 'option-1' } as any);
+
+      const result = await createAQuestionForQuiz(args, instructorContext);
+
+      expect(result.message).toBe('Question and options created successfully');
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          quizId: 'quiz-1',
+          course: { createdBy: { userId: 'instructor-1' } },
+        },
+      });
+    });
+
+    it('lets an admin add a question to any quiz', async () => {
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
+      mockedQuestionRepo.create.mockReturnValue({
+        questionId: 'question-1',
+      } as any);
+      mockedOptionRepo.create.mockReturnValue({ optionId: 'option-1' } as any);
+
+      const result = await createAQuestionForQuiz(args, adminContext);
+
+      expect(result.message).toBe('Question and options created successfully');
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: { quizId: 'quiz-1', course: {} },
+      });
+    });
   });
 
   describe('submitQuizAnswers', () => {
@@ -364,30 +412,85 @@ describe('Quiz controller', () => {
   });
 
   describe('deleteQuestionWithID', () => {
+    const input = { questionId: 'question-1', quizId: 'quiz-1' };
+
     it('deletes a question', async () => {
       const question = { questionId: 'question-1' };
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
       mockedQuestionRepo.findOne.mockResolvedValue(question as any);
 
-      const result = await deleteQuestionWithID({
-        questionId: 'question-1',
-        quizId: 'quiz-1',
-        userId: 'instructor-1',
-      });
+      const result = await deleteQuestionWithID(input, instructorContext);
 
       expect(result.message).toBe('Question deleted successfully');
       expect(mockedQuestionRepo.remove).toHaveBeenCalledWith(question as any);
     });
 
     it('rejects an unknown question', async () => {
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
       mockedQuestionRepo.findOne.mockResolvedValue(null);
 
       await expect(
-        deleteQuestionWithID({
-          questionId: 'question-1',
-          quizId: 'quiz-1',
-          userId: 'instructor-1',
-        })
+        deleteQuestionWithID(input, instructorContext)
       ).rejects.toThrow(ERROR_MESSAGES.QUESTION_NOT_DELETE);
+    });
+
+    it('rejects an instructor who does not own the quiz', async () => {
+      mockedQuizRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        deleteQuestionWithID(input, instructorContext)
+      ).rejects.toThrow(ERROR_MESSAGES.QUESTION_NOT_DELETE);
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          quizId: 'quiz-1',
+          course: { createdBy: { userId: 'instructor-1' } },
+        },
+      });
+      expect(mockedQuestionRepo.findOne).not.toHaveBeenCalled();
+      expect(mockedQuestionRepo.remove).not.toHaveBeenCalled();
+    });
+
+    it('lets the owner delete a question', async () => {
+      const question = { questionId: 'question-1' };
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
+      mockedQuestionRepo.findOne.mockResolvedValue(question as any);
+
+      const result = await deleteQuestionWithID(input, instructorContext);
+
+      expect(result.message).toBe('Question deleted successfully');
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          quizId: 'quiz-1',
+          course: { createdBy: { userId: 'instructor-1' } },
+        },
+      });
+      expect(mockedQuestionRepo.remove).toHaveBeenCalledWith(question as any);
+    });
+
+    it('lets an admin delete a question from any quiz', async () => {
+      const question = { questionId: 'question-1' };
+      mockedQuizRepo.findOne.mockResolvedValue({ quizId: 'quiz-1' } as any);
+      mockedQuestionRepo.findOne.mockResolvedValue(question as any);
+
+      const result = await deleteQuestionWithID(input, adminContext);
+
+      expect(result.message).toBe('Question deleted successfully');
+      expect(mockedQuizRepo.findOne).toHaveBeenCalledWith({
+        where: { quizId: 'quiz-1', course: {} },
+      });
+      expect(mockedQuestionRepo.remove).toHaveBeenCalledWith(question as any);
+    });
+
+    it('rejects a missing user or quiz id', async () => {
+      await expect(
+        deleteQuestionWithID(input, { user: null } as any)
+      ).rejects.toThrow(ERROR_MESSAGES.QUIZ_ID_INVALID);
+      await expect(
+        deleteQuestionWithID(
+          { questionId: 'question-1', quizId: '' },
+          instructorContext
+        )
+      ).rejects.toThrow(ERROR_MESSAGES.QUIZ_ID_INVALID);
     });
   });
 });
