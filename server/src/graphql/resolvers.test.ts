@@ -458,11 +458,10 @@ describe('Resolvers', () => {
       );
 
       expect(mockedDeleteQuizWithID).toHaveBeenCalledWith('q1', instructor);
-      expect(mockedDeleteQuestionWithID).toHaveBeenCalledWith({
-        questionId: 'q1',
-        quizId: 'z1',
-        userId: 'instructor-1',
-      });
+      expect(mockedDeleteQuestionWithID).toHaveBeenCalledWith(
+        { questionId: 'q1', quizId: 'z1' },
+        instructor
+      );
     });
 
     it('unenrollStudent blocks instructors and delegates for students', async () => {
