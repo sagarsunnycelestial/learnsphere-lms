@@ -50,6 +50,11 @@ async function createAQuestionForQuizRaw(args: QuestionArgs, context: Context) {
   const quiz = await quizRepo.findOne({
     where: {
       quizId: args.input.quizId,
+      course: {
+        ...(context.user.role !== UserRoles.ADMIN
+          ? { createdBy: { userId: context.user.user_id } }
+          : {}),
+      },
     },
   });
   if (!quiz) {
@@ -186,19 +191,29 @@ async function deleteQuizWithIDRaw(quizId: string, context: Context) {
   return { message: 'Quiz deleted successfully' };
 }
 
-async function deleteQuestionWithIDRaw(input: {
-  questionId: string;
-  quizId: string;
-  userId: string;
-}) {
-  const questionToDelete = await questionRepo.findOne({
-    where: {
-      questionId: input.questionId,
-      quiz: {
-        quizId: input.quizId,
+async function deleteQuestionWithIDRaw(
+  input: {
+    questionId: string;
+    quizId: string;
+  },
+  context: Context
+) {
+  let questionToDelete = null;
+  if (context.user) {
+    questionToDelete = await questionRepo.findOne({
+      where: {
+        questionId: input.questionId,
+        quiz: {
+          quizId: input.quizId,
+          course: {
+            ...(context.user.role !== UserRoles.ADMIN
+              ? { createdBy: { userId: context.user.user_id } }
+              : {}),
+          },
+        },
       },
-    },
-  });
+    });
+  }
   if (!questionToDelete)
     throw new GraphQLError(ERROR_MESSAGES.QUESTION_NOT_DELETE);
 

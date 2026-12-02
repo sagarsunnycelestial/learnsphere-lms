@@ -292,11 +292,13 @@ export const resolvers = {
       if (context.user?.role === UserRoles.STUDENT || !context.user)
         throw new GraphQLError(ERROR_MESSAGES.UNAUTHORIZED);
 
-      return await deleteQuestionWithID({
-        questionId: args.questionId,
-        quizId: args.quizId,
-        userId: context.user.user_id,
-      });
+      return await deleteQuestionWithID(
+        {
+          questionId: args.questionId,
+          quizId: args.quizId,
+        },
+        context
+      );
     },
     unenrollStudent: async (
       _parents: unknown,
