@@ -4,6 +4,7 @@ import { UserRoles } from '../../types/types.js';
 import {
   userRepo,
   courseRepo,
+  enrollmentRepo,
   questionRepo,
   quizRepo,
   resultRepo,
@@ -110,6 +111,15 @@ async function submitQuizAnswersRaw(args: SubmitQuizArgs, context: Context) {
     },
   });
   if (!quiz) throw new GraphQLError(ERROR_MESSAGES.QUIZ_ID_INVALID);
+
+  const enrollment = await enrollmentRepo.findOne({
+    where: {
+      user: { userId: user.userId },
+      course: { courseId: quiz.course.courseId },
+      isActive: true,
+    },
+  });
+  if (!enrollment) throw new GraphQLError(ERROR_MESSAGES.QUIZ_NOT_ENROLLED);
 
   const questionsInQuiz = quiz.questions;
   const total_questions = quiz.questions.length;
