@@ -14,6 +14,7 @@ import {
   quizRepo,
   resultRepo,
   optionRepo,
+  enrollmentRepo,
 } from '../entities/repos.js';
 import { describe, expect, it, beforeEach, jest } from '@jest/globals';
 import { ERROR_MESSAGES } from '../constants/messages.js';
@@ -35,6 +36,7 @@ jest.mock('../entities/repos.js', () => ({
   },
   resultRepo: { create: jest.fn(), save: jest.fn() },
   optionRepo: { create: jest.fn(), save: jest.fn() },
+  enrollmentRepo: { findOne: jest.fn() },
 }));
 
 const mockedUserRepo = jest.mocked(userRepo);
@@ -43,6 +45,7 @@ const mockedQuestionRepo = jest.mocked(questionRepo);
 const mockedQuizRepo = jest.mocked(quizRepo);
 const mockedResultRepo = jest.mocked(resultRepo);
 const mockedOptionRepo = jest.mocked(optionRepo);
+const mockedEnrollmentRepo = jest.mocked(enrollmentRepo);
 
 const instructorContext = {
   user: { user_id: 'instructor-1', role: 'Instructor' },
@@ -206,6 +209,13 @@ describe('Quiz controller', () => {
       };
     }
 
+    beforeEach(() => {
+      mockedEnrollmentRepo.findOne.mockResolvedValue({
+        enrollmentId: 'enrollment-1',
+        isActive: true,
+      } as any);
+    });
+
     function buildUser() {
       return {
         userId: 'student-1',
@@ -240,7 +250,44 @@ describe('Quiz controller', () => {
       expect(result.score).toBe(50);
       expect(result.courseDetail).toEqual(quiz.course);
       expect(result.resultId).toBe('result-1');
+      expect(mockedEnrollmentRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          user: { userId: 'student-1' },
+          course: { courseId: 'course-1' },
+          isActive: true,
+        },
+      });
+      expect(mockedResultRepo.create).toHaveBeenCalledWith({
+        quiz,
+        user,
+        score: 50,
+      });
+      expect(mockedResultRepo.save).toHaveBeenCalledWith(quizResult);
+      expect(user.results).toContain(quizResult);
       expect(mockedUserRepo.save).toHaveBeenCalledWith(user);
+    });
+
+    it('rejects a student not enrolled in the quiz course', async () => {
+      mockedUserRepo.findOne.mockResolvedValue(buildUser() as any);
+      mockedQuizRepo.findOne.mockResolvedValue(buildQuiz() as any);
+      mockedEnrollmentRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        submitQuizAnswers(
+          {
+            input: {
+              quizId: 'quiz-1',
+              answerList: [
+                { questionId: 'question-1', selectionOption: 'option-1' },
+              ],
+            },
+          },
+          studentContext
+        )
+      ).rejects.toThrow(ERROR_MESSAGES.QUIZ_NOT_ENROLLED);
+      expect(mockedResultRepo.create).not.toHaveBeenCalled();
+      expect(mockedResultRepo.save).not.toHaveBeenCalled();
+      expect(mockedUserRepo.save).not.toHaveBeenCalled();
     });
 
     it('scores zero when every answer is wrong', async () => {
