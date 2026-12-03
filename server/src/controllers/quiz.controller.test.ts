@@ -14,6 +14,7 @@ import {
   quizRepo,
   resultRepo,
   optionRepo,
+  enrollmentRepo,
 } from '../entities/repos.js';
 import { describe, expect, it, beforeEach, jest } from '@jest/globals';
 import { ERROR_MESSAGES } from '../constants/messages.js';
@@ -35,6 +36,7 @@ jest.mock('../entities/repos.js', () => ({
   },
   resultRepo: { create: jest.fn(), save: jest.fn() },
   optionRepo: { create: jest.fn(), save: jest.fn() },
+  enrollmentRepo: { findOne: jest.fn() },
 }));
 
 const mockedUserRepo = jest.mocked(userRepo);
@@ -43,6 +45,7 @@ const mockedQuestionRepo = jest.mocked(questionRepo);
 const mockedQuizRepo = jest.mocked(quizRepo);
 const mockedResultRepo = jest.mocked(resultRepo);
 const mockedOptionRepo = jest.mocked(optionRepo);
+const mockedEnrollmentRepo = jest.mocked(enrollmentRepo);
 
 const instructorContext = {
   user: { user_id: 'instructor-1', role: 'Instructor' },
@@ -215,6 +218,20 @@ describe('Quiz controller', () => {
       };
     }
 
+    const validArgs = {
+      input: {
+        quizId: 'quiz-1',
+        answerList: [{ questionId: 'question-1', selectionOption: 'option-1' }],
+      },
+    };
+
+    beforeEach(() => {
+      mockedEnrollmentRepo.findOne.mockResolvedValue({
+        enrollmentId: 'enrollment-1',
+        isActive: true,
+      } as any);
+    });
+
     it('scores a submitted quiz', async () => {
       const user = buildUser();
       const quiz = buildQuiz();
@@ -334,6 +351,49 @@ describe('Quiz controller', () => {
           studentContext
         )
       ).rejects.toThrow(ERROR_MESSAGES.QUIZ_ID_INVALID);
+    });
+
+    it('looks up an active enrollment for the student in the quiz course', async () => {
+      mockedUserRepo.findOne.mockResolvedValue(buildUser() as any);
+      mockedQuizRepo.findOne.mockResolvedValue(buildQuiz() as any);
+      mockedResultRepo.create.mockReturnValue({ resultId: 'result-1' } as any);
+
+      await submitQuizAnswers(validArgs, studentContext);
+
+      expect(mockedEnrollmentRepo.findOne).toHaveBeenCalledWith({
+        where: {
+          user: { userId: 'student-1' },
+          course: { courseId: 'course-1' },
+          isActive: true,
+        },
+      });
+    });
+
+    it('rejects a student who is not enrolled in the quiz course', async () => {
+      const user = buildUser();
+      mockedUserRepo.findOne.mockResolvedValue(user as any);
+      mockedQuizRepo.findOne.mockResolvedValue(buildQuiz() as any);
+      mockedEnrollmentRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        submitQuizAnswers(validArgs, studentContext)
+      ).rejects.toThrow(ERROR_MESSAGES.STUDENT_NOT_ENROLLED);
+
+      expect(mockedResultRepo.create).not.toHaveBeenCalled();
+      expect(mockedResultRepo.save).not.toHaveBeenCalled();
+      expect(mockedUserRepo.save).not.toHaveBeenCalled();
+      expect(user.results).toHaveLength(0);
+    });
+
+    it('does not look up enrollment when the quiz is unknown', async () => {
+      mockedUserRepo.findOne.mockResolvedValue(buildUser() as any);
+      mockedQuizRepo.findOne.mockResolvedValue(null);
+
+      await expect(
+        submitQuizAnswers(validArgs, studentContext)
+      ).rejects.toThrow(ERROR_MESSAGES.QUIZ_ID_INVALID);
+
+      expect(mockedEnrollmentRepo.findOne).not.toHaveBeenCalled();
     });
   });
 
